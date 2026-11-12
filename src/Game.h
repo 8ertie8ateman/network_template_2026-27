@@ -26,5 +26,11 @@ class Game
 	std::shared_ptr<Board> board;
 	std::unique_ptr<Server> server;
 	std::unique_ptr<Client> client;
+
+	sf::Font font;
+	sf::Text* host_button;
+	sf::Text* join_button;
+	bool in_menu = true;
+
 };
 
