@@ -34,6 +34,21 @@ void Server::run()
         }
 
         std::cout << "Client connected @ " << c_sock.getRemotePort() << std::endl;
+
+        workers.emplace_back([&] {
+            listen(c_sock);
+            std::cout << "Disconnect detected" << std::endl;
+            std::lock_guard<std::mutex> lck(mutex);
+
+            for (int i = 0; i < connections.size(); i++)
+            {
+                if (connections[i]->getRemotePort() == c_sock.getRemotePort())
+                {
+                    connections.erase(std::next(connections.begin(), i));
+                    break;
+                }
+            }
+            });
     }
 }
 void Server::input()
@@ -75,4 +90,18 @@ void Server::listen(sf::TcpSocket& c_socket)
     }
 
     c_socket.disconnect();
+}
+void Server::relay(std::string buffer, sf::TcpSocket& c_socket)
+{
+    char* message = reinterpret_cast<char*>(buffer.data());
+
+    std::lock_guard<std::mutex> lck(mutex);
+
+    for (std::unique_ptr<sf::TcpSocket>& connection : connections)
+    {
+        if (connection->getRemotePort() != c_socket.getRemotePort())
+        {
+            connection->send(message, buffer.size());
+        }
+    }
 }
